@@ -2,9 +2,9 @@
 
 Experimental v0.1.0 — standalone DEX command-line utility for the authorized ADB shell on your own Android device. No root, APK installation, persistent service, USB data I/O or PIN handling. Uses internal Android Binder interfaces; availability depends on the device firmware.
 
-## GUI preview (v0.2.0-alpha.2)
+## GUI preview (v0.2.0-alpha.3)
 
-The first experimental APK source is in [`gui/`](gui/). It includes guided local Wireless ADB pairing, automatic mDNS port discovery, an encrypted reusable ADB identity, best-effort adjacent Settings launch, multi-device inventory, USB manifest-filter detection, observed rule readback and a manual app picker. See [GUI usage and limitations](gui/README.md) and [build runs](https://github.com/ordanexa/android-usb-permission-manager/actions/workflows/gui-preview.yml). Preview builds use a temporary debug signing identity and are not a stable public APK release. The CLI below remains available unchanged.
+The first experimental APK source is in [`gui/`](gui/). It includes guided local Wireless ADB pairing, automatic mDNS port discovery, an encrypted reusable ADB identity, best-effort adjacent Settings launch, multi-device inventory, USB manifest-filter detection, observed rule readback and a manual app picker. Access and Handler have separate controls; successful handler commands are recorded locally and explicitly distinguished from system-verified permissions. See [GUI usage and limitations](gui/README.md) and [build runs](https://github.com/ordanexa/android-usb-permission-manager/actions/workflows/gui-preview.yml). Preview builds use a temporary debug signing identity and are not a stable public APK release. The CLI below remains available unchanged.
 
 ## Requirements
 
@@ -51,7 +51,7 @@ Replace com.example.app with the actual installed package. Always verify the tar
 | block-launch | Add the app to the USB handler preference denied list for this device |
 | unblock-launch | Remove that preference exclusion |
 
-Launch preferences and USB access permissions are separate. Blocking a handler does not necessarily stop independently implemented app detection, or override an existing default association. This tool does not change the default association. Reconnect the device and verify behavior; use list to inspect the actual system state. Do not assume a successful setter call proves the behavior.
+Launch preferences and USB access permissions are separate. This utility is not a USB firewall; apps may still enumerate USB devices even without access. A handler setter receipt does not prove the current system exclusion state. Blocking a handler does not necessarily stop independently implemented app detection, or override an existing default association. This tool does not change the default association. Reconnect the device and verify behavior; use list to inspect the actual system state. Do not assume a successful setter call proves the behavior.
 
 ## Verification
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0-alpha.3 (GUI preview)
+
+- Separate Access and Handler controls and compact application cards.
+- Persist successful handler commands locally with model/package/UID and timestamp; distinguish receipts from system observations.
+- Show operation success/failure at the affected app; preserve prior successful history if a later command fails.
+- Preserve unknown/ambiguous state when system readback is absent or conflicting.
+- Add status presentation tests and document USB enumeration limitations. Existing exclusions cannot be reconstructed from local history.
+- Preview signing remains temporary; physical-device validation pending.
+
 ## 0.2.0-alpha.2 (GUI preview)
 
 - Guided setup with best-effort adjacent Developer options on Android 12L+.

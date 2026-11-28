@@ -1,4 +1,4 @@
-# GUI preview v0.2.0-alpha.2
+# GUI preview v0.2.0-alpha.3
 
 This is a **test build**, not a production security tool. The package ID is
 `com.ordanexa.usbpm.preview`. CI uses an ephemeral Android debug signing key:
@@ -26,6 +26,24 @@ Package inventory is local and never uploaded. Grant/deny and handler exclusion
 are distinct actions and require individual confirmation. The app refuses
 ambiguous VID/PID matches and shared UIDs. It verifies the embedded DEX checksum
 before running it in a shell-only temporary directory.
+
+## Rule status and limitations
+
+Each application card has independent Access and Handler controls. USB Access is
+read from the latest available Android system snapshot. Handler state is shown
+only if observed. A successfully returned handler setter is recorded locally
+with its action and timestamp, scoped to the observed model/filter fields,
+package name and UID. It is **not independent system readback**. Serial-level
+identity is not available for all devices. The record may become stale after
+external changes, app reinstall, or system reset. A failed command never
+replaces the previous successful receipt; its outcome may be unknown. The
+latest command result is displayed on the corresponding application card.
+
+The history starts with this version: previously executed exclusions cannot be
+reconstructed. Re-apply an exclusion deliberately to create a new receipt.
+The USB manager is not a USB firewall: denying access or excluding a handler
+does not prevent independent app enumeration or USB attachment broadcasts.
+An app may still recognize a device without being allowed to open it.
 
 Readback is best-effort for AOSP/Samsung text dumps. Some firmware does not
 expose handler exclusions; unknown is not equivalent to allowed or denied.

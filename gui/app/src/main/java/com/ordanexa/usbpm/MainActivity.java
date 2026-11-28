@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private UsbDevice selected;
     private String dump="";
     private final Map<String,String> manual=new HashMap<>();
+    private final Map<String,String> latestResults=new HashMap<>();
     private final Map<String,JSONObject> inventory=new LinkedHashMap<>();
     private boolean destroyed=false;
 
@@ -41,7 +42,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(20),dp(16),dp(24));
         root.setFitsSystemWindows(true); scroll.setFillViewport(true); scroll.addView(root); setContentView(scroll);
-        title(root,"USB Permission Manager",26); label(root,"0.2.0-alpha.2 · Local only · Experimental");
+        title(root,"USB Permission Manager",26); label(root,"0.2.0-alpha.3 · Local only · Experimental");
         status=label(root,"Not connected");
         controls=column(root);
         title(controls,"1. Enable Wireless debugging",19);
@@ -89,7 +90,7 @@ public final class MainActivity extends Activity {
         });
         label(controls,"To finish: turn Wireless debugging off manually. Android controls split-screen exit; drag the divider to close Settings. Keep the pairing for reuse, or Forget it in Settings to revoke authorization.");
         title(root,"USB devices",21);
-        button(root,"Refresh devices & rules",()->{if(ready) run("Reading system rules",()->{dump=adb.snapshot();return "System rules refreshed";},true); else refresh();});
+        button(root,"Refresh devices & rules",()->{if(ready) run("Reading system rules",()->{try{dump=adb.snapshot();return "System rules refreshed";}catch(Exception e){dump="";throw e;}},true); else refresh();});
         devices=column(root);
         selectedTitle=title(root,"Select a connected USB device",21);
         apps=column(root); refresh();
@@ -147,14 +148,47 @@ public final class MainActivity extends Activity {
         showApps();
     }
     private List<ApplicationInfo> installed(){List<ApplicationInfo> result=new ArrayList<>();for(ApplicationInfo a:getPackageManager().getInstalledApplications(0))if(a.uid>=10000&&a.uid<100000&&!a.packageName.equals(getPackageName()))result.add(a);result.sort(Comparator.comparing(a->a.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)));return result;}
+    // Local history is a receipt, not a second source of Android permission truth.
+    private String historyKey(UsbDevice d,ApplicationInfo a){
+        return "handler.v1:"+UsbRules.key(d)+"\n"+a.packageName+"\n"+a.uid;
+    }
+    private String handlerReceipt(UsbDevice d,ApplicationInfo a){
+        return getPreferences(0).getString(historyKey(d,a),"");
+    }
+    private void saveHandlerReceipt(UsbDevice d,ApplicationInfo a,String op){
+        String value=op+"|"+System.currentTimeMillis();
+        if(!getPreferences(0).edit().putString(historyKey(d,a),value).commit())
+            throw new IllegalStateException("System call succeeded but local history could not be saved");
+    }
+    private String receiptLabel(String receipt){
+        if(receipt.isEmpty())return "No locally recorded command";
+        String[] parts=receipt.split("\\|",2);
+        if(parts.length!=2)return "Local record unreadable";
+        try{
+            return RulePresentation.handlerReceipt(parts[0])+"\n"+java.text.DateFormat.getDateTimeInstance().format(new Date(Long.parseLong(parts[1])));
+        }catch(Exception e){return "Local record unreadable";}
+    }
+    private LinearLayout card(LinearLayout parent){
+        LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setPadding(dp(14),dp(10),dp(14),dp(10));
+        android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Color.argb(25,140,160,170));bg.setCornerRadius(dp(10));bg.setStroke(dp(1),Color.argb(90,140,160,170));c.setBackground(bg);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);parent.addView(c,lp);return c;
+    }
+    private TextView ruleField(LinearLayout card,String name,String value){
+        TextView t=label(card,name+" · "+value);t.setTypeface(null,android.graphics.Typeface.BOLD);t.setTextSize(15);
+        if(value.startsWith("Persistent allow"))t.setTextColor(Color.rgb(117,205,157));
+        if(value.startsWith("Persistent deny"))t.setTextColor(Color.rgb(255,158,158));
+        return t;
+    }
     private void showApps(){
         apps.removeAllViews();if(selected==null){selectedTitle.setText("Select a connected USB device");return;}
         UsbDevice d=selected;selectedTitle.setText(UsbRules.name(d)+" · "+UsbRules.id(d));
-        label(apps,"Device filter: "+UsbRules.key(d)+". Identical devices may share rules. Connect to read system state.");
+        label(apps,"Device filter: "+UsbRules.key(d)+". Identical devices may share rules. Handler history is local and does not prove Android's current state.");
         List<ApplicationInfo> all=installed();
         Map<String,String> handlers=UsbRules.handlers(getPackageManager(),d);
         Map<String,String> observed=UsbRules.observed(dump,d,all);
         Set<String> candidates=new HashSet<>(handlers.keySet());candidates.addAll(observed.keySet());candidates.addAll(manual.keySet());
+        for(ApplicationInfo a:all)if(!handlerReceipt(d,a).isEmpty()||latestResults.containsKey(historyKey(d,a)))candidates.add(a.packageName);
         button(apps,"Add application manually",()->{
             String[] labels=new String[all.size()];
             for(int i=0;i<all.size();i++)labels[i]=all.get(i).loadLabel(getPackageManager())+"\n"+all.get(i).packageName;
@@ -162,31 +196,64 @@ public final class MainActivity extends Activity {
         });
         if(candidates.isEmpty())label(apps,"No USB handler or observed rule found. Runtime-only apps can be selected manually.");
         for(ApplicationInfo a:all)if(candidates.contains(a.packageName)){
-            title(apps,a.loadLabel(getPackageManager()).toString(),17);
-            label(apps,a.packageName+" · UID "+a.uid+"\n"+handlers.getOrDefault(a.packageName,manual.getOrDefault(a.packageName,"Observed USB state"))+
-                "\n"+observed.getOrDefault(a.packageName,"No matching observed rule / state unknown"));
-            button(apps,"Manage access & handler",()->manage(d,a,observed.get(a.packageName)));
+            LinearLayout c=card(apps);
+            title(c,a.loadLabel(getPackageManager()).toString(),18);
+            label(c,a.packageName+" · UID "+a.uid+"\n"+handlers.getOrDefault(a.packageName,manual.getOrDefault(a.packageName,"Observed USB state or local history")));
+            String state=observed.getOrDefault(a.packageName,"");
+            ruleField(c,"USB Access",RulePresentation.access(state,!dump.isEmpty()));
+            if(state.contains("Current attach grant"))label(c,"Current attachment grant observed in system snapshot");
+            if(state.contains("Possible persistent rule"))label(c,"Possible persistent rule; serial not verified");
+            String receipt=handlerReceipt(d,a);
+            ruleField(c,"USB Handler",state.contains("Handler exclusion observed")?"Exclusion observed (serial not verified)":
+                state.contains("Default handler")?"Default handler observed (serial not verified)":"System exclusion state unknown");
+            label(c,receiptLabel(receipt));
+            label(c,"A handler command may succeed without a system getter. Exclusion does not hide a USB device from an app.");
+            String last=latestResults.get(historyKey(d,a));
+            if(last!=null)label(c,"Last operation: "+last);
+            LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);c.addView(row,new LinearLayout.LayoutParams(-1,-2));
+            actionButton(row,"Access…",()->manage(d,a,false));
+            actionButton(row,"Handler…",()->manage(d,a,true));
         }
         button(apps,"View raw USB system state",()->{
             ScrollView s=new ScrollView(this);TextView t=new TextView(this);t.setTextIsSelectable(true);t.setText(dump.isEmpty()?"Not read yet":dump);s.addView(t);
             new AlertDialog.Builder(this).setTitle("System dump (read only)").setView(s).setPositiveButton("Close",null).show();
         });
     }
-    private void manage(UsbDevice d,ApplicationInfo a,String state){
+    private void actionButton(LinearLayout row,String text,Runnable fn){
+        Button b=new Button(this);b.setAllCaps(false);b.setText(text);b.setOnClickListener(v->{if(busy){toast("Operation in progress");return;}fn.run();});
+        row.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+    }
+    private void manage(UsbDevice d,ApplicationInfo a,boolean handler){
         if(!ready){toast("Pair and connect to Wireless debugging first");return;}
-        String[] labels={"Allow USB access (persistent)","Deny USB access (persistent)","Exclude from USB handler selection","Remove handler exclusion"};
-        String[] ops={"grant","deny","block-launch","unblock-launch"};
+        String[] labels=handler?new String[]{"Exclude from USB handler selection","Remove handler exclusion"}:
+            new String[]{"Allow USB access (persistent)","Deny USB access (persistent)"};
+        String[] ops=handler?new String[]{"block-launch","unblock-launch"}:new String[]{"grant","deny"};
         new AlertDialog.Builder(this).setTitle(a.loadLabel(getPackageManager()))
             .setItems(labels,(dialog,i)->new AlertDialog.Builder(this).setTitle("Confirm USB rule")
-                .setMessage(labels[i]+"\n\n"+a.packageName+"\n"+UsbRules.name(d)+" ("+UsbRules.id(d)+")\n\nApplies to matching Android device filter. Persistent denial is not reset to prompt. Handler exclusion may not stop private runtime detection. Defaults are not changed.")
+                .setMessage(labels[i]+"\n\n"+a.packageName+"\n"+UsbRules.name(d)+" ("+UsbRules.id(d)+")\n\nApplies to matching Android device filter. Persistent denial is not reset to prompt. Handler exclusion does not prevent independent runtime device detection. Defaults are not changed.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Apply",(x,y)->{
                     List<UsbDevice> now=connected();int matches=0;boolean same=false;
                     for(UsbDevice live:now)if(UsbRules.id(live).equals(UsbRules.id(d))){matches++;if(live.getDeviceName().equals(d.getDeviceName())&&UsbRules.key(live).equals(UsbRules.key(d)))same=true;}
                     if(matches!=1||!same){toast("USB selection changed or ambiguous. Refresh and reconnect.");return;}
-                    run("Applying "+ops[i],()->{
-                        String response=adb.apply(ops[i],UsbRules.id(d),a.packageName,a.uid);
-                        try{dump=adb.snapshot();return response+"\nSystem snapshot refreshed. Check observed rule and reconnect to verify actual behavior.";}
-                        catch(Exception e){dump="";return response+"\nReadback FAILED: "+e.getMessage();}
+                    String key=historyKey(d,a),op=ops[i];
+                    latestResults.put(key,labels[i]+" · Pending");showApps();
+                    run("Applying "+op,()->{
+                        String result;
+                        try{
+                            adb.apply(op,UsbRules.id(d),a.packageName,a.uid);
+                            if(handler){
+                                try{saveHandlerReceipt(d,a,op);result=RulePresentation.handlerReceipt(op);}
+                                catch(Exception e){result="System setter returned successfully; local history write failed: "+e.getMessage();}
+                            }else result="System setter returned successfully; check USB Access snapshot";
+                            try{dump=adb.snapshot();}
+                            catch(Exception e){dump="";result+=" · System readback failed: "+e.getMessage();}
+                        }catch(Exception e){
+                            result="Command failed or outcome unknown: "+e.getClass().getSimpleName()+": "+e.getMessage();
+                            try{dump=adb.snapshot();}catch(Exception ignored){dump="";}
+                        }
+                        final String message=result;
+                        runOnUiThread(()->{if(!destroyed)latestResults.put(key,labels[i]+" · "+message);});
+                        return labels[i]+" · "+message;
                     },true);
                 }).show()).setNegativeButton("Cancel",null).show();
     }
