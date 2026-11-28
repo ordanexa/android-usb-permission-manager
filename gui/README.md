@@ -1,16 +1,23 @@
-# GUI preview v0.2.0-alpha.1
+# GUI preview v0.2.0-alpha.2
 
 This is a **test build**, not a production security tool. The package ID is
 `com.ordanexa.usbpm.preview`. CI uses an ephemeral Android debug signing key:
 future APKs may require uninstall/reinstall. Do not rely on this identity for
 production upgrades. Durable signing is intentionally deferred.
 
-Use Android Wireless debugging in split screen. Enter the six-digit code and
-**pairing port**, tap Pair, then enter the distinct **connection port** displayed
-on the main Wireless debugging screen and tap Connect. No LADB or other app is
-needed. The connection is restricted to 127.0.0.1. The ephemeral pairing key is held in memory until app process exit (LibADB
-caches the TLS context). Disconnect closes the shell; forget the pairing in
-Settings, then turn Wireless debugging off when done. The key is not saved on disk. No background service.
+## Guided setup
+
+1. Tap **Open Settings beside this app**. On Android 12L+ the app requests an adjacent window; the device may ignore it. If so, open Settings in split screen manually.
+2. In Developer options enable Wireless debugging and confirm the network if asked.
+3. First time: select Pair device with pairing code in Settings. Keep the dialog open; enter the six-digit code in the app and tap **Pair & Connect**. The app discovers the local pairing and connection ports with mDNS. Later, tap **Connect (already paired)** instead.
+4. If discovery fails, expand **Manual port fallback** and enter the port(s) shown in Settings. The pairing and connection ports differ. All actual connections are to 127.0.0.1 only; no remote ADB host can be entered.
+5. Select a device and configure individual rules. Read back results.
+6. Tap **Finish & open Settings to disable debugging**. The app removes its temporary helper and disconnects, then requests Settings beside it. Switch Wireless debugging off manually. Android does not offer a regular app an API to dismiss another app's split-screen window; drag the divider towards Settings to return to full screen.
+7. Keep the pairing for next use, or explicitly Forget the pairing in Android Settings to revoke it.
+
+The ADB RSA key and certificate are encrypted at rest using an Android Keystore AES-GCM key, in app-private no-backup storage. The pairing code is not stored. Re-pairing is normally unnecessary until the system revokes the pairing or app data is cleared. The decrypted identity is held only in the running process. No background service. If the encrypted identity cannot be read, forget the Android pairing before clearing app data and pair again.
+
+mDNS discovery is bounded, requires exactly one resolved local port, and may fail on some firmware or networks. Manual ports remain available. Wireless debugging and split-screen changes always remain under Android/user control.
 
 Select a connected USB device. The inventory retains previously seen models;
 disconnected rows are read-only. The app reads USB attachment XML filters and

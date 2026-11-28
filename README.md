@@ -2,9 +2,9 @@
 
 Experimental v0.1.0 — standalone DEX command-line utility for the authorized ADB shell on your own Android device. No root, APK installation, persistent service, USB data I/O or PIN handling. Uses internal Android Binder interfaces; availability depends on the device firmware.
 
-## GUI preview (v0.2.0-alpha.1)
+## GUI preview (v0.2.0-alpha.2)
 
-The first experimental APK source is in [`gui/`](gui/). It includes a local Wireless ADB client, multi-device inventory, USB manifest-filter detection, observed rule readback and a manual app picker. See [GUI usage and limitations](gui/README.md) and [build runs](https://github.com/ordanexa/android-usb-permission-manager/actions/workflows/gui-preview.yml). Preview builds use a temporary debug signing identity and are not a stable public APK release. The CLI below remains available unchanged.
+The first experimental APK source is in [`gui/`](gui/). It includes guided local Wireless ADB pairing, automatic mDNS port discovery, an encrypted reusable ADB identity, best-effort adjacent Settings launch, multi-device inventory, USB manifest-filter detection, observed rule readback and a manual app picker. See [GUI usage and limitations](gui/README.md) and [build runs](https://github.com/ordanexa/android-usb-permission-manager/actions/workflows/gui-preview.yml). Preview builds use a temporary debug signing identity and are not a stable public APK release. The CLI below remains available unchanged.
 
 ## Requirements
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.2 (GUI preview)
+
+- Guided setup with best-effort adjacent Developer options on Android 12L+.
+- Local mDNS pairing/connection port discovery and automatic connection after pairing; manual port fallback.
+- AES-GCM encrypted reusable ADB identity using Android Keystore; no pairing-code storage.
+- Finish action cleans up the helper and disconnects, then opens Settings; debugging switch and split-screen exit remain manual.
+- Physical Samsung testing pending; preview signing remains temporary.
+
 ## 0.2.0-alpha.1 (GUI preview source)
 
 - Local Wireless ADB pairing and connection, embedded CLI helper deployment.

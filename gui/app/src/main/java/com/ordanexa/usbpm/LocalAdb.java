@@ -20,7 +20,7 @@ import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
-/** Only loopback, ephemeral key, fixed validated operations; no user shell. */
+/** Only loopback, encrypted local identity, fixed validated operations; no user shell. */
 final class LocalAdb extends AbsAdbConnectionManager {
     // LibADB caches its TLS context process-wide. Keep its key consistent until process exit.
     private static LocalAdb instance;
@@ -37,16 +37,9 @@ final class LocalAdb extends AbsAdbConnectionManager {
         setApi(Build.VERSION.SDK_INT);
         setTimeout(15, TimeUnit.SECONDS);
         setThrowOnUnauthorised(true);
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-        generator.initialize(2048);
-        KeyPair pair = generator.generateKeyPair();
-        key = pair.getPrivate();
-        X500Name name = new X500Name("CN=USB Permission Manager");
-        long now = System.currentTimeMillis();
-        cert = new JcaX509CertificateConverter().getCertificate(
-            new JcaX509v3CertificateBuilder(name, new BigInteger(128, new SecureRandom()).abs().add(BigInteger.ONE),
-            new Date(now-60000), new Date(now+86400000L), name, pair.getPublic())
-            .build(new JcaContentSignerBuilder("SHA256withRSA").build(key)));
+        AdbIdentity identity=AdbIdentity.loadOrCreate(ctx);
+        key=identity.key;
+        cert=identity.cert;
     }
     @Override protected PrivateKey getPrivateKey() { return key; }
     @Override protected Certificate getCertificate() { return cert; }
