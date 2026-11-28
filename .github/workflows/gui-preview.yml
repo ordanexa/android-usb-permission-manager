@@ -6,6 +6,9 @@ on:
       - gui/**
       - .github/workflows/gui-preview.yml
   workflow_dispatch:
+concurrency:
+  group: gui-preview-main
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -35,6 +38,7 @@ jobs:
           cp gui/app/build/outputs/apk/debug/app-debug.apk dist/usb-permission-manager-v0.2.0-alpha.1-preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/*.apk | tee dist/SIGNING.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/*.apk | tee dist/BADGING.txt
+          if grep -E "uses-permission: name=.android.permission.(READ_PHONE_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" dist/BADGING.txt; then exit 1; fi
           unzip -p dist/*.apk assets/helper.dex > dist/helper.dex
           cmp dist/helper.dex gui/app/build/generated/usbpmAssets/helper.dex
           git rev-parse HEAD > dist/SOURCE_COMMIT
