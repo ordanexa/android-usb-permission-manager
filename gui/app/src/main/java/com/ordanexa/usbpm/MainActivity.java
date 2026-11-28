@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
         root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(20),dp(16),dp(24));
         root.setFitsSystemWindows(true); scroll.setFillViewport(true); scroll.addView(root); setContentView(scroll);
         title(root,"USB Permission Manager",26); label(root,"0.2.0-alpha.1 · Local only · Experimental");
-        label(root,"Authorize once per session in Android Wireless debugging. Use split screen for the pairing dialog. No changes until you confirm.");
+        label(root,"Authorize once per app process in Android Wireless debugging. Use split screen for the pairing dialog. No changes until you confirm.");
         status=label(root,"Not connected");
         controls=column(root);
         button(controls,"Open Developer options",()->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}catch(Exception e){toast("Open Developer options in Settings");}});
@@ -53,18 +53,18 @@ public final class MainActivity extends Activity {
                 int p=readPort(pairPort); String code=pairCode.getText().toString().trim();
                 if(!code.matches("[0-9]{6}")) throw new IllegalArgumentException("Enter a six-digit pairing code");
                 pairCode.setText("");
-                run("Pairing",()->{ if(adb==null) adb=new LocalAdb(this); adb.pairLocal(p,code); return "Paired. Enter the separate connection port shown on the Wireless debugging main screen.";},false);
+                run("Pairing",()->{ if(adb==null) adb=LocalAdb.get(this); adb.pairLocal(p,code); return "Paired. Enter the separate connection port shown on the Wireless debugging main screen.";},false);
             } catch(Exception e){toast(e.getMessage());}
         });
         connectPort=input(controls,"Connection port (Wireless debugging screen)",false);
         button(controls,"Connect & install embedded helper",()->{
             try { int p=readPort(connectPort); run("Connecting",()->{
-                if(adb==null) adb=new LocalAdb(this);
+                if(adb==null) adb=LocalAdb.get(this);
                 try { adb.connectLocal(p); dump=adb.snapshot(); ready=true; return "Connected · MANAGE_USB verified"; }
                 catch(Exception e){ready=false;adb.finishSession();throw e;}
             },true); } catch(Exception e){toast(e.getMessage());}
         });
-        button(controls,"Disconnect & discard session key",()->run("Disconnecting",()->{
+        button(controls,"Disconnect (forget pairing in Settings)",()->run("Disconnecting",()->{
             ready=false;if(adb!=null){adb.finishSession();adb=null;}dump="";return "Disconnected. Disable Wireless debugging and forget this pairing in Settings.";
         },true));
         title(root,"USB devices",21);

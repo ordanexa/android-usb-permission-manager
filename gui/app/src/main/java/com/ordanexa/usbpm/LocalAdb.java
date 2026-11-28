@@ -22,11 +22,17 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 /** Only loopback, ephemeral key, fixed validated operations; no user shell. */
 final class LocalAdb extends AbsAdbConnectionManager {
+    // LibADB caches its TLS context process-wide. Keep its key consistent until process exit.
+    private static LocalAdb instance;
+    static synchronized LocalAdb get(Context context) throws Exception {
+        if(instance==null) instance=new LocalAdb(context);
+        return instance;
+    }
     private final PrivateKey key;
     private final Certificate cert;
     private String dir;
     private final Context ctx;
-    LocalAdb(Context context) throws Exception {
+    private LocalAdb(Context context) throws Exception {
         ctx = context.getApplicationContext();
         setApi(Build.VERSION.SDK_INT);
         setTimeout(15, TimeUnit.SECONDS);
@@ -47,15 +53,17 @@ final class LocalAdb extends AbsAdbConnectionManager {
     @Override protected String getDeviceName() { return "USB Permission Manager"; }
 
     void pairLocal(int port, String code) throws Exception {
+        if (isConnected()) throw new IllegalStateException("Disconnect first");
         port(port);
         if (!code.matches("[0-9]{6}")) throw new IllegalArgumentException("Six-digit pairing code required");
         if (!pair("127.0.0.1", port, code)) throw new IOException("Pairing rejected");
     }
     void connectLocal(int port) throws Exception {
+        if (isConnected()) throw new IllegalStateException("Disconnect first");
         port(port);
         if (!connect("127.0.0.1", port) && !isConnected()) throw new IOException("Connection refused");
         if (!shell("id -u").trim().equals("2000")) throw new SecurityException("Not an authorized shell");
-        if (!shell("dumpsys package com.android.shell | grep MANAGE_USB").contains("granted=true"))
+        if (!shell("dumpsys package com.android.shell | grep MANAGE_USB").contains("android.permission.MANAGE_USB: granted=true"))
             throw new SecurityException("Shell MANAGE_USB not granted");
         install();
     }

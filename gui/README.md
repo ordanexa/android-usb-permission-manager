@@ -8,9 +8,9 @@ production upgrades. Durable signing is intentionally deferred.
 Use Android Wireless debugging in split screen. Enter the six-digit code and
 **pairing port**, tap Pair, then enter the distinct **connection port** displayed
 on the main Wireless debugging screen and tap Connect. No LADB or other app is
-needed. The connection is restricted to 127.0.0.1. The ephemeral pairing key
-is held in memory; disconnect discards it. Forget the pairing and turn Wireless
-debugging off when done. No background service.
+needed. The connection is restricted to 127.0.0.1. The ephemeral pairing key is held in memory until app process exit (LibADB
+caches the TLS context). Disconnect closes the shell; forget the pairing in
+Settings, then turn Wireless debugging off when done. The key is not saved on disk. No background service.
 
 Select a connected USB device. The inventory retains previously seen models;
 disconnected rows are read-only. The app reads USB attachment XML filters and
