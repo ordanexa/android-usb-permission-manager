@@ -3,7 +3,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 public class UsbRulesTest {
     @Test public void balancedBlocksDoNotMixProfiles() {
-        String dump="user_permissions=[\n  user_permissions={\n    user_id=0\n    device_persistent_permissions={\n      device={\n        vendor_id=13470\n        product_id=36\n      }\n      uid_permission={\n        uid=10462\n        is_granted=true\n      }\n    }\n  }\n  user_permissions={\n    user_id=150\n  }\n]\n";
+        String dump="user_permissions=[\n  {\n    user_id=0\n    device_persistent_permissions={\n      device={\n        vendor_id=13470\n        product_id=36\n      }\n      uid_permission={\n        uid=10462\n        is_granted=true\n      }\n    }\n  }\n  {\n    user_id=150\n  }\n]\n";
         assertEquals(2,UsbRules.blocks(dump,"user_permissions").size());
         String owner=UsbRules.blocks(dump,"user_permissions").get(0);
         assertEquals("0",UsbRules.field(owner,"user_id"));

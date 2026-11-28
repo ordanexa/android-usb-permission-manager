@@ -48,15 +48,35 @@ final class UsbRules {
         List<String> out=new ArrayList<>();
         String[] lines=text.split("\\r?\\n");
         for(int i=0;i<lines.length;i++) {
-            if(!lines[i].trim().equals(key+"={")) continue;
-            int start=lines[i].indexOf(key);
-            StringBuilder b=new StringBuilder(lines[i]).append('\n');
-            for(int j=i+1;j<lines.length;j++) {
-                b.append(lines[j]).append('\n');
-                if(lines[j].trim().equals("}")&&lines[j].indexOf('}')==start) { out.add(b.toString()); break; }
+            String trimmed=lines[i].trim();
+            if(trimmed.equals(key+"={")) {
+                int end=objectEnd(lines,i);
+                if(end>=i) { out.add(join(lines,i,end));i=end; }
+            } else if(trimmed.equals(key+"=[")) {
+                int indent=lines[i].indexOf(key);
+                for(int j=i+1;j<lines.length;j++) {
+                    String line=lines[j].trim();
+                    if(line.startsWith("]")&&lines[j].indexOf(']')==indent) { i=j;break; }
+                    if(line.equals("{")||line.equals(key+"={")) {
+                        int end=objectEnd(lines,j);
+                        if(end<j)break;
+                        out.add(join(lines,j,end));j=end;
+                    }
+                }
             }
         }
         return out;
+    }
+    private static int objectEnd(String[] lines,int start) {
+        int indent=0;while(indent<lines[start].length()&&Character.isWhitespace(lines[start].charAt(indent)))indent++;
+        for(int j=start+1;j<lines.length;j++)
+            if((lines[j].trim().equals("}")||lines[j].trim().equals("},"))&&lines[j].indexOf('}')==indent)return j;
+        return -1;
+    }
+    private static String join(String[] lines,int start,int end) {
+        StringBuilder b=new StringBuilder();
+        for(int i=start;i<=end;i++)b.append(lines[i]).append('\n');
+        return b.toString();
     }
     static String field(String b,String key) {
         Matcher m=Pattern.compile("(?m)^\\s*"+Pattern.quote(key)+"=([^\\r\\n]+)$").matcher(b);
