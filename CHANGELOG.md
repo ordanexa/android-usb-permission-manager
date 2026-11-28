@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (release candidate source, not yet published)
+
+- Prepare owner-controlled persistent APK signing and verified draft-release workflow.
+- Separate production and preview application IDs; first production install requires fresh ADB pairing.
+- Maintainer reports TOKEN2 coexistence with FidoParole, KeePassDX-FIDO2 and AGOV after restart; occasional Bitwarden interference remains unresolved.
+- Public release pending signing setup, device validation and third-party license review.
+
 ## 0.2.0-alpha.3 (GUI preview)
 
 - Separate Access and Handler controls and compact application cards.

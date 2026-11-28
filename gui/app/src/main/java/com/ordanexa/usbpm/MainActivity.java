@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(20),dp(16),dp(24));
         root.setFitsSystemWindows(true); scroll.setFillViewport(true); scroll.addView(root); setContentView(scroll);
-        title(root,"USB Permission Manager",26); label(root,"0.2.0-alpha.3 · Local only · Experimental");
+        title(root,"USB Permission Manager",26); label(root,BuildConfig.VERSION_NAME+" · Local only · Experimental");
         status=label(root,"Not connected");
         controls=column(root);
         title(controls,"1. Enable Wireless debugging",19);

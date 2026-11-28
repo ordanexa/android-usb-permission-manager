@@ -2,9 +2,9 @@
 
 Experimental v0.1.0 — standalone DEX command-line utility for the authorized ADB shell on your own Android device. No root, APK installation, persistent service, USB data I/O or PIN handling. Uses internal Android Binder interfaces; availability depends on the device firmware.
 
-## GUI preview (v0.2.0-alpha.3)
+## GUI v0.2.0 (release candidate source)
 
-The first experimental APK source is in [`gui/`](gui/). It includes guided local Wireless ADB pairing, automatic mDNS port discovery, an encrypted reusable ADB identity, best-effort adjacent Settings launch, multi-device inventory, USB manifest-filter detection, observed rule readback and a manual app picker. Access and Handler have separate controls; successful handler commands are recorded locally and explicitly distinguished from system-verified permissions. See [GUI usage and limitations](gui/README.md) and [build runs](https://github.com/ordanexa/android-usb-permission-manager/actions/workflows/gui-preview.yml). Preview builds use a temporary debug signing identity and are not a stable public APK release. The CLI below remains available unchanged.
+The experimental APK source is in [`gui/`](gui/). It includes guided local Wireless ADB pairing, automatic mDNS port discovery, an encrypted reusable ADB identity, best-effort adjacent Settings launch, multi-device inventory, USB manifest-filter detection, observed rule readback and a manual app picker. Access and Handler have separate controls; successful handler commands are recorded locally and explicitly distinguished from system-verified permissions. See [GUI usage and limitations](gui/README.md) and [build runs](https://github.com/ordanexa/android-usb-permission-manager/actions/workflows/gui-preview.yml). Production release signing uses an owner-controlled key; see [signing setup](docs/release-signing.md) and [release notes](docs/release-v0.2.0.md). Preview builds retain the temporary debug signing identity. Public signed release is pending owner signing and review. The CLI below remains available unchanged.
 
 ## Requirements
 

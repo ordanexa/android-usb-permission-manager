@@ -1,9 +1,13 @@
-# GUI preview v0.2.0-alpha.3
+# GUI v0.2.0 (release candidate source)
 
-This is a **test build**, not a production security tool. The package ID is
-`com.ordanexa.usbpm.preview`. CI uses an ephemeral Android debug signing key:
-future APKs may require uninstall/reinstall. Do not rely on this identity for
-production upgrades. Durable signing is intentionally deferred.
+This is an experimental USB configuration utility. Production package ID:
+`com.ordanexa.usbpm`. Debug previews keep `com.ordanexa.usbpm.preview` and
+temporary debug keys. Production signing is prepared with an owner-controlled
+persistent key; see [release signing](../docs/release-signing.md).
+The first production install requires new ADB pairing; preview-local records
+are not migrated. Existing USB rules for other apps remain in Android.
+The maintainer reports successful TOKEN2 coexistence after a Samsung tablet
+restart, with occasional Bitwarden interference still to investigate.
 
 ## Guided setup
 
@@ -49,7 +53,7 @@ Readback is best-effort for AOSP/Samsung text dumps. Some firmware does not
 expose handler exclusions; unknown is not equivalent to allowed or denied.
 Successful setter return is not a behavioral test. No reset-to-prompt,
 default-handler changes, offline pending writes, accessory-mode or multi-user
-support in this alpha. Inventory groups same model/class/name because serial
+support in this version. Inventory groups same model/class/name because serial
 access may require permission. Do not use for devices requiring distinct
 serial-level rules.
 

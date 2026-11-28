@@ -3,11 +3,18 @@ android {
     namespace 'com.ordanexa.usbpm'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.ordanexa.usbpm.preview'
+        applicationId 'com.ordanexa.usbpm'
         minSdk 30
         targetSdk 35
-        versionCode 203
-        versionName '0.2.0-alpha.3'
+        versionCode 204
+        versionName '0.2.0'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

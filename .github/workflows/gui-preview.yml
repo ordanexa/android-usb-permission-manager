@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp gui/app/build/outputs/apk/debug/app-debug.apk dist/usb-permission-manager-v0.2.0-alpha.3-preview.apk
+          cp gui/app/build/outputs/apk/debug/app-debug.apk dist/usb-permission-manager-v0.2.0-preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/*.apk | tee dist/SIGNING.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/*.apk | tee dist/BADGING.txt
           if grep -E "uses-permission: name=.android.permission.(READ_PHONE_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" dist/BADGING.txt; then exit 1; fi
@@ -47,7 +47,7 @@ jobs:
           (cd dist && sha256sum *.apk helper.dex SOURCE_COMMIT > SHA256SUMS && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: usb-permission-manager-v0.2.0-alpha.3-preview
+          name: usb-permission-manager-v0.2.0-preview
           path: dist/
           if-no-files-found: error
           retention-days: 90
